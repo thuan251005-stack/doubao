@@ -11,11 +11,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-/**
- * Uses Gemini ONLY on-demand for smart tasks that Edge/Google Translate cannot do:
- * suggesting natural Chinese replies during a live Doubao call.
- * Supports automatic round-robin rotation across multiple Gemini API keys.
- */
 object GeminiAssistant {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -44,14 +39,13 @@ object GeminiAssistant {
                 return@withContext "Chưa nhập Gemini API Key trong App (chỉ cần key cho nút Gợi ý trả lời & AI tối ưu đề; còn Dịch Việt đang chạy miễn phí bằng Edge Translate)."
             }
 
-          val prompt = buildString {
+            val prompt = buildString {
                 appendLine("Bạn là gia sư luyện nói tiếng Trung giao tiếp tự nhiên cho người Việt.")
                 appendLine("Doubao vừa nói: \"$lastChineseSentence\"")
                 appendLine("Hãy gợi ý đúng 2 cách trả lời tiếng Trung ngắn gọn, tự nhiên như người bản xứ nói chuyện ngoài đời:")
                 appendLine("1) Cách đơn giản dễ nói")
                 appendLine("2) Cách tự nhiên hơn")
                 append("Mỗi cách ghi đúng 3 dòng ngắn: Chữ Hán / Pinyin / Nghĩa tiếng Việt. Không giải thích dài.")
-            }
             }
 
             val bodyJson = JSONObject().apply {
