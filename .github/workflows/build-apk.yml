@@ -25,6 +25,9 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          PROJECT_DIR="$(dirname "$(find . -maxdepth 3 -name 'settings.gradle.kts' | head -n 1)")"
+          echo "Building in: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --stacktrace
@@ -36,5 +39,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
           retention-days: 30
