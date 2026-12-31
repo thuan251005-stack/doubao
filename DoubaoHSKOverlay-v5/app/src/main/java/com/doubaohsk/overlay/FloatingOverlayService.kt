@@ -129,6 +129,7 @@ class FloatingOverlayService : Service() {
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or // chạm ngoài cửa sổ vẫn tới app bên dưới
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -234,13 +235,10 @@ class FloatingOverlayService : Service() {
 
             // Allow typing inside WebView when in Prompt mode
             if (prompt) {
-                params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
                 val keyJs = JSONObject.quote(AppPrefs.getApiKey(this))
                 overlayWebView.evaluateJavascript("window.syncNativeApiKey && window.syncNativeApiKey($keyJs);", null)
-            } else {
-                params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             }
-            windowManager.updateViewLayout(overlayView, params)
+            setTyping(false)
         }
 
         tabTranscript.setOnClickListener { switchMode(false) }
@@ -280,19 +278,31 @@ class FloatingOverlayService : Service() {
         attachDrag(bubbleView, isBubble = true)
         attachResize(overlayView.findViewById(R.id.resizeHandle))
 
+        // Chỉ nhận bàn phím khi chạm vào màn tạo prompt, chạm ra ngoài thì trả lại
+        overlayWebView.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) setTyping(true)
+            false
+        }
+        overlayView.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_OUTSIDE) setTyping(false)
+            false
+        }
         windowManager.addView(overlayView, params)
+    }
+
+    private fun setTyping(typing: Boolean) {
+        val flag = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        val newFlags = if (typing) params.flags and flag.inv() else params.flags or flag
+        params.flags = newFlags
+        if (!typing) overlayWebView.clearFocus()
+        if (overlayView.isAttachedToWindow) windowManager.updateViewLayout(overlayView, params)
     }
 
     private fun setCollapsed(collapse: Boolean) {
         isCollapsed = collapse
         panelView.visibility = if (collapse) View.GONE else View.VISIBLE
         bubbleView.visibility = if (collapse) View.VISIBLE else View.GONE
-        if (collapse) {
-            params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-        } else if (isPromptMode) {
-            params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-        }
-        windowManager.updateViewLayout(overlayView, params)
+        setTyping(false)
     }
 
     @SuppressLint("ClickableViewAccessibility")
